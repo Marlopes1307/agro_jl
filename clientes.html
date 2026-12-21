@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes & Pets - Agro J&L</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #263238;
+      --border: #dfe4ea;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header small { opacity: 0.85; font-size: 12px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.12);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.28); }
+
+    .container { max-width: 1280px; margin: 22px auto; padding: 0 20px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .card h3 { margin: 0 0 14px 0; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 12px; font-weight: bold; color: #546e7a; }
+    input, select {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+      color: white;
+      background: var(--primary);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: var(--primary-light); }
+    .btn-whats { background: #25d366; color: #fff; }
+    .btn-info { background: #0277bd; }
+    .btn-gray { background: #607d8b; }
+    .btn-danger { background: #c62828; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    th { background: #f8f9fa; color: #455a64; }
+    .text-center { text-align: center; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white;
+      padding: 22px;
+      border-radius: 10px;
+      width: 95%;
+      max-width: 650px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>AGRO J&L — Clientes & Pets</h1>
+      <small>Cadastro para Entregas, Histórico de Compras e Contato Rápido</small>
+    </div>
+    <nav>
+      <a href="/pdv">Vendas (PDV)</a>
+      <a href="/clientes" class="active">Clientes</a>
+      <a href="/produtos">Produtos & Granel</a>
+      <a href="/caixa">Caixa</a>
+      <a href="/relatorios">Relatórios</a>
+      <a href="/" onclick="localStorage.removeItem('usuario_agro')">🔄 Sair</a>
+    </nav>
+  </header>
+  <div class="container">
+    <div class="card">
+      <h3 id="titulo-form">➕ Cadastrar / Editar Cliente</h3>
+      <input type="hidden" id="cli-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome do Cliente *</label>
+          <input type="text" id="cli-nome" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Telefone / WhatsApp</label>
+          <input type="text" id="cli-telefone" placeholder="Ex: 62999998888">
+        </div>
+        <div class="form-group">
+          <label>CPF (Opcional)</label>
+          <input type="text" id="cli-cpf" placeholder="000.000.000-00">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Endereço Completo (Para Entregas)</label>
+          <input type="text" id="cli-endereco" placeholder="Rua, Quadra, Lote, Setor...">
+        </div>
+        <div class="form-group">
+          <label>🐾 Nome do Pet</label>
+          <input type="text" id="cli-pet" placeholder="Ex: Thor, Mel...">
+        </div>
+        <div class="form-group">
+          <label>Espécie / Porte</label>
+          <select id="cli-especie">
+            <option value="">Não informado</option>
+            <option value="Cão">Cão</option>
+            <option value="Gato">Gato</option>
+            <option value="Ave / Pássaro">Ave / Pássaro</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Observações (Ração favorita, alergias, etc.)</label>
+          <input type="text" id="cli-obs" placeholder="Ex: Compra Ração Golden 15kg todo mês">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 15px;">
+        <button class="btn" onclick="salvarCliente()">💾 Salvar Cliente</button>
+        <button class="btn btn-gray" onclick="limparFormulario()">Limpar / Novo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h3 style="margin: 0; border: none;">📋 Clientes Cadastrados</h3>
+        <input type="text" id="busca-cliente" placeholder="Buscar por nome, telefone, endereço ou pet..." style="width: 300px;" oninput="renderizarTabela()">
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Telefone</th>
+            <th>Endereço (Entrega)</th>
+            <th>Pet</th>
+            <th class="text-center">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-clientes"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL HISTÓRICO DE COMPRAS DO CLIENTE -->
+  <div id="modal-historico" class="modal">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0; color: var(--primary);" id="hist-titulo">🧾 Histórico de Compras</h3>
+        <button onclick="fecharHistorico()" style="border:none; background:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Produtos Comprados</th>
+            <th>Pgto</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-historico-corpo"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    let todosClientes = [];
+
+    window.addEventListener("DOMContentLoaded", carregarClientes);
+
+    async function carregarClientes() {
+      const res = await fetch("/api/clientes");
+      todosClientes = await res.json();
+      renderizarTabela();
+    }
+
+    function renderizarTabela() {
+      const busca = document.getElementById("busca-cliente").value.toLowerCase().trim();
+      const tbody = document.getElementById("tabela-clientes");
+      tbody.innerHTML = "";
+
+      const filtrados = todosClientes.filter(c =>
+        c.nome.toLowerCase().includes(busca) ||
+        (c.telefone || "").includes(busca) ||
+        (c.endereco || "").toLowerCase().includes(busca) ||
+        (c.nome_pet || "").toLowerCase().includes(busca)
+      );
+
+      filtrados.forEach(c => {
+        const telLimpo = (c.telefone || "").replace(/\D/g, "");
+        const btnWhats = telLimpo
+          ? `<a href="https://wa.me{telLimpo}" target="_blank" class="btn btn-whats btn-sm" title="Chamar no WhatsApp">WhatsApp</a>`
+          : "";
+
+        const petInfo = c.nome_pet ? `🐾 ${c.nome_pet} (${c.especie_pet || ''})` : "-";
+
+        tbody.innerHTML += `
+          <tr>
+            <td>
+              <strong>${c.nome}</strong>
+              ${c.observacoes ? `<br><small style="color:#666;">${c.observacoes}</small>` : ""}
+            </td>
+            <td>${c.telefone || '-'}</td>
+            <td>${c.endereco || '-'}</td>
+            <td>${petInfo}</td>
+            <td class="text-center" style="white-space: nowrap;">
+              ${btnWhats}
+              <button class="btn btn-info btn-sm" onclick="verHistorico('${c.nome.replace(/'/g, "\\'")}')">🧾 Compras</button>
+              <button class="btn btn-gray btn-sm" onclick="editarCliente(${c.id})">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="excluirCliente(${c.id})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    async function verHistorico(nomeCliente) {
+      document.getElementById("hist-titulo").innerText = `🧾 Compras de: ${nomeCliente}`;
+      const tbody = document.getElementById("tabela-historico-corpo");
+      tbody.innerHTML = "<tr><td colspan='4'>Carregando...</td></tr>";
+      document.getElementById("modal-historico").style.display = "flex";
+
+      const res = await fetch(`/api/clientes/historico?nome=${encodeURIComponent(nomeCliente)}`);
+      const lista = await res.json();
+
+      if (lista.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='4'>Nenhuma compra registrada no nome deste cliente ainda.</td></tr>";
+        return;
+      }
+
+      tbody.innerHTML = "";
+      lista.forEach(v => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${v.data_formatada}${v.eh_entrega ? " 🚚" : ""}</td>
+            <td>${v.itens || '-'}</td>
+            <td>${v.forma_pagamento}</td>
+            <td><strong>${formatBRL(v.total)}</strong></td>
+          </tr>
+        `;
+      });
+    }
+
+    function fecharHistorico() {
+      document.getElementById("modal-historico").style.display = "none";
+    }
+
+    function editarCliente(id) {
+      const c = todosClientes.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById("cli-id").value = c.id;
+      document.getElementById("cli-nome").value = c.nome;
+      document.getElementById("cli-telefone").value = c.telefone || "";
+      document.getElementById("cli-cpf").value = c.cpf || "";
+      document.getElementById("cli-endereco").value = c.endereco || "";
+      document.getElementById("cli-pet").value = c.nome_pet || "";
+      document.getElementById("cli-especie").value = c.especie_pet || "";
+      document.getElementById("cli-obs").value = c.observacoes || "";
+      document.getElementById("titulo-form").innerText = "✏️ Editando Cliente #" + c.id;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function limparFormulario() {
+      document.getElementById("cli-id").value = "";
+      document.getElementById("cli-nome").value = "";
+      document.getElementById("cli-telefone").value = "";
+      document.getElementById("cli-cpf").value = "";
+      document.getElementById("cli-endereco").value = "";
+      document.getElementById("cli-pet").value = "";
+      document.getElementById("cli-especie").value = "";
+      document.getElementById("cli-obs").value = "";
+      document.getElementById("titulo-form").innerText = "➕ Cadastrar / Editar Cliente";
+    }
+
+    async function salvarCliente() {
+      const id = document.getElementById("cli-id").value;
+      const payload = {
+        nome: document.getElementById("cli-nome").value.trim(),
+        telefone: document.getElementById("cli-telefone").value.trim(),
+        cpf: document.getElementById("cli-cpf").value.trim(),
+        endereco: document.getElementById("cli-endereco").value.trim(),
+        nome_pet: document.getElementById("cli-pet").value.trim(),
+        especie_pet: document.getElementById("cli-especie").value,
+        observacoes: document.getElementById("cli-obs").value.trim()
+      };
+
+      if (!payload.nome) {
+        alert("Informe o nome do cliente.");
+        return;
+      }
+
+      const url = id ? `/api/clientes/${id}` : "/api/clientes";
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        limparFormulario();
+        carregarClientes();
+      }
+    }
+
+    async function excluirCliente(id) {
+      if (!confirm("Deseja excluir este cliente?")) return;
+      await fetch(`/api/clientes/${id}`, { method: "DELETE" });
+      carregarClientes();
+    }
+  </script>
+</body>
+</html>

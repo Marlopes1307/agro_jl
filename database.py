@@ -62,6 +62,7 @@ def criar_banco():
             FOREIGN KEY (caixa_id) REFERENCES caixas(id)
         )
     ''')
+
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS clientes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,6 +100,31 @@ def criar_banco():
             FOREIGN KEY (produto_id) REFERENCES produtos(id)
         )
     ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS entradas_nota (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            numero_nota TEXT,
+            fornecedor TEXT,
+            data_entrada DATETIME DEFAULT CURRENT_TIMESTAMP,
+            total_nota REAL NOT NULL,
+            observacao TEXT
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS itens_entrada_nota (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            entrada_id INTEGER,
+            produto_id INTEGER,
+            quantidade REAL NOT NULL,
+            preco_custo_unitario REAL NOT NULL,
+            subtotal REAL NOT NULL,
+            FOREIGN KEY (entrada_id) REFERENCES entradas_nota(id),
+            FOREIGN KEY (produto_id) REFERENCES produtos(id)
+        )
+    ''')
+
+
     # Inserir Admin Padrão (Login: admin | Senha: admin123)
     senha_admin = hashlib.sha256("admin123".encode()).hexdigest()
     cursor.execute('''
@@ -112,23 +138,6 @@ def criar_banco():
         INSERT OR IGNORE INTO usuarios (nome, login, senha, perfil)
         VALUES ('Vendedor Agro J&L', 'vendedor', ?, 'vendedor')
     ''', (senha_vendedor,))
-
-
-    # Abre um caixa padrão caso não exista nenhum aberto
-    cursor.execute("SELECT COUNT(*) FROM caixas WHERE status = 'aberto'")
-    if cursor.fetchone()[0] == 0:
-        cursor.execute("INSERT INTO caixas (usuario_id, valor_inicial, status) VALUES (1, 100.00, 'aberto')")
-
-    produtos_exemplo = [
-        ('78910001', 'Ração Golden Special Cães Adultos 15kg', 'Ração', 'UN', 120.00, 159.90, 10, 3, '2027-05-10'),
-        ('20001', 'Ração Golden Cães Adultos (GRANEL)', 'Ração', 'KG', 8.00, 12.50, 30.0, 5.0, '2027-05-10'),
-        ('78910002', 'Antipulgas Simparic 10 a 20kg', 'Medicamento', 'UN', 65.00, 95.00, 15, 4, '2027-01-15'),
-        ('78910003', 'Coleira Antipulgas Gatos', 'Acessório', 'UN', 22.00, 45.00, 8, 2, None)
-    ]
-    cursor.executemany('''
-        INSERT OR IGNORE INTO produtos (codigo_barras, nome, categoria, unidade, preco_custo, preco_venda, estoque_atual, estoque_minimo, data_validade)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', produtos_exemplo)
 
     conn.commit()
     conn.close()

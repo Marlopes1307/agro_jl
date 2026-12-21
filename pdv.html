@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frente de Caixa (PDV) - Agro J&L</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --accent: #ef6c00;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #263238;
+      --border: #dfe4ea;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 12px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header small { opacity: 0.85; font-size: 12px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.12);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.28); }
+
+    .pdv-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      max-width: 1380px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+    @media (max-width: 950px) { .pdv-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 18px;
+    }
+    .card h3 { margin: 0 0 12px 0; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .search-box { position: relative; }
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 0 0 8px 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 500;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+      display: none;
+    }
+    .search-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .search-item:hover { background: #e8f5e9; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    th { background: #f8f9fa; color: #546e7a; font-size: 12px; text-transform: uppercase; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    .input-qtd-tabela {
+      width: 82px !important;
+      padding: 6px !important;
+      text-align: center;
+      font-weight: bold;
+      border: 2px solid #cfd8dc;
+      border-radius: 6px;
+      background: #f9fbfd;
+    }
+    .input-qtd-tabela:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+      color: white;
+      background: var(--primary);
+    }
+    .btn:hover { background: var(--primary-light); }
+    .btn-finish { width: 100%; padding: 15px; font-size: 17px; background: #2e7d32; margin-top: 10px; }
+    .btn-danger { background: #c62828; padding: 5px 9px; font-size: 12px; }
+
+    .totais-box {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .linha-valor {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    .total-destaque {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--primary);
+      border-top: 2px solid #cfd8dc;
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white;
+      padding: 22px;
+      border-radius: 10px;
+      width: 95%;
+      max-width: 440px;
+    }
+
+    #cupom-area {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      color: #000;
+      background: #fffde7;
+      padding: 15px;
+      border: 1px dashed #999;
+      margin-bottom: 15px;
+    }
+
+    @media print {
+      @page { margin: 4mm; }
+      body * { display: none !important; }
+      #modal-recibo, #modal-recibo .modal-content, #cupom-area, #cupom-area * { display: block !important; }
+      #modal-recibo { position: static !important; background: none !important; padding: 0 !important; }
+      #modal-recibo .modal-content { box-shadow: none !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+      #modal-recibo h3, #modal-recibo button { display: none !important; }
+      #cupom-area { border: none !important; background: white !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+      #cupom-area div { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>AGRO J&L — Frente de Caixa (PDV)</h1>
+      <small id="operador-logado">Operador: Carregando...</small>
+    </div>
+    <nav>
+      <a href="/pdv" class="active">Vendas (PDV)</a>
+      <a href="/clientes">Clientes</a>
+      <a href="/produtos">Produtos & Granel</a>
+      <a href="/caixa">Caixa</a>
+      <a href="/relatorios" id="link-relatorios">Relatórios</a>
+      <a href="/" onclick="localStorage.removeItem('usuario_agro')">🔄 Sair</a>
+    </nav>
+  </header>
+  <div class="pdv-grid">
+    <div>
+      <div class="card">
+        <h3>🔍 Buscar Produto (Código de Barras ou Nome)</h3>
+        <div style="display: grid; grid-template-columns: 115px 1fr; gap: 10px; align-items: end;">
+          <div>
+            <label style="font-size: 12px; font-weight: bold; color: #546e7a;">Qtd (UN)</label>
+            <input type="number" id="campo-qtd-padrao" value="1" min="1" step="1" style="text-align: center; font-weight: bold;">
+          </div>
+          <div class="search-box">
+            <label style="font-size: 12px; font-weight: bold; color: #546e7a;">Código ou Nome (Enter para lançar)</label>
+            <input type="text" id="campo-busca" placeholder="Bipe o código ou digite o nome..." autocomplete="off" autofocus>
+            <div id="lista-resultados" class="search-results"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="margin: 0; border: none;">🛒 Itens da Venda <small style="font-weight: normal; color: #666;">(clique na Qtd para alterar)</small></h3>
+          <button onclick="limparCarrinho()" style="background: #eceff1; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 12px;">Limpar Carrinho</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th class="text-center">Qtd / Peso</th>
+              <th class="text-right">Unit.</th>
+              <th class="text-right">Subtotal</th>
+              <th class="text-center">X</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-carrinho">
+            <tr><td colspan="5" class="text-center" style="color: #888; padding: 25px;">Nenhum item adicionado ainda.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>👤 Vendedor, Cliente & Entrega</h3>
+        <div style="display: grid; gap: 10px;">
+          <div>
+            <label style="font-size: 12px; font-weight: bold;">Vendedor Responsável</label>
+            <select id="select-vendedor"></select>
+          </div>
+
+          <div>
+            <label style="font-size: 12px; font-weight: bold;">Cliente (Selecione ou digite)</label>
+            <input type="text" id="input-cliente" list="datalist-clientes" placeholder="Consumidor Final / Balcão" onchange="preencherDadosCliente()">
+            <datalist id="datalist-clientes"></datalist>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 8px; background: #fff3e0; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; color: #e65100;">
+            <input type="checkbox" id="check-entrega" style="width: auto;" onchange="toggleEntrega()"> 🚚 É Entrega?
+          </label>
+
+          <div id="box-entrega" style="display: none; background: #fafafa; padding: 10px; border-radius: 6px; border: 1px solid #ddd;">
+            <label style="font-size: 12px; font-weight: bold;">Endereço / Telefone / Pet para Entrega</label>
+            <textarea id="obs-entrega" rows="2" placeholder="Rua, Quadra, Lote, Telefone e Nome do Pet..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💳 Pagamento & Fechamento</h3>
+        <div style="display: grid; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 12px; font-weight: bold;">Forma de Pagamento</label>
+            <select id="forma-pagamento" onchange="toggleDinheiro()">
+              <option value="Dinheiro">💵 Dinheiro</option>
+              <option value="Pix">💠 Pix</option>
+              <option value="Cartão de Débito">💳 Cartão de Débito</option>
+              <option value="Cartão de Crédito">💳 Cartão de Crédito</option>
+            </select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 12px; font-weight: bold;">Desconto (R$)</label>
+              <input type="number" id="input-desconto" value="0" min="0" step="0.50" oninput="atualizarTotais()">
+            </div>
+            <div id="box-recebido">
+              <label style="font-size: 12px; font-weight: bold;">Valor Recebido (R$)</label>
+              <input type="number" id="input-recebido" placeholder="0,00" step="0.50" oninput="atualizarTotais()">
+            </div>
+          </div>
+        </div>
+
+        <div class="totais-box">
+          <div class="linha-valor">
+            <span>Subtotal:</span>
+            <strong id="txt-subtotal">R$ 0,00</strong>
+          </div>
+          <div class="linha-valor" id="linha-troco">
+            <span>Troco:</span>
+            <strong id="txt-troco" style="color: #ef6c00;">R$ 0,00</strong>
+          </div>
+          <div class="linha-valor total-destaque">
+            <span>TOTAL:</span>
+            <span id="txt-total">R$ 0,00</span>
+          </div>
+        </div>
+
+        <button class="btn btn-finish" onclick="finalizarVenda()">✅ FINALIZAR VENDA</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-granel" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top: 0; color: var(--primary);" id="granel-titulo">Venda a Granel (KG)</h3>
+      <p style="font-size: 13px; color: #555; margin-top: -5px;" id="granel-preco-info"></p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0;">
+        <div>
+          <label style="font-size: 12px; font-weight: bold; color: #1b5e20;">💵 Valor Desejado (R$)</label>
+          <input type="number" id="granel-reais" step="0.50" min="0.10" placeholder="Ex: 10,00"
+                 style="font-size: 18px; font-weight: bold; border: 2px solid #2e7d32;"
+                 oninput="calcularPorReais()"
+                 onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmarGranel(); }">
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: bold; color: #546e7a;">⚖️ Peso Equivalente (KG)</label>
+          <input type="number" id="granel-kg" step="0.005" min="0.005" placeholder="Ex: 0.500"
+                 style="font-size: 16px;"
+                 oninput="calcularPorKg()"
+                 onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmarGranel(); }">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn" style="flex: 1;" onclick="confirmarGranel()">✅ Adicionar (Enter)</button>
+        <button class="btn" style="background: #78909c;" onclick="fecharModalGranel()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-recibo" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top: 0; color: var(--primary);">🧾 Venda Concluída!</h3>
+      <div id="cupom-area"></div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn" style="flex: 1;" onclick="window.print()">🖨️ Imprimir Comprovante</button>
+        <button class="btn" style="background: #37474f;" onclick="fecharRecibo()">Nova Venda</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    let carrinho = [];
+    let clientesLista = [];
+    let produtoGranelAtual = null;
+    let granelModoValor = false;
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const user = JSON.parse(localStorage.getItem("usuario_agro") || "{}");
+      if (user.nome) {
+        document.getElementById("operador-logado").innerText = `Operador: ${user.nome} (${user.perfil})`;
+        if (user.perfil === "vendedor") {
+          document.getElementById("link-relatorios").style.display = "none";
+        }
+      }
+      await carregarVendedores(user.nome);
+      await carregarClientes();
+    });
+
+    async function carregarVendedores(nomeLogado) {
+      const res = await fetch("/api/usuarios");
+      const users = await res.json();
+      const sel = document.getElementById("select-vendedor");
+      sel.innerHTML = "";
+      users.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u.nome;
+        opt.textContent = u.nome;
+        if (nomeLogado && u.nome === nomeLogado) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function carregarClientes() {
+      const res = await fetch("/api/clientes");
+      clientesLista = await res.json();
+      const dl = document.getElementById("datalist-clientes");
+      dl.innerHTML = "";
+      clientesLista.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.nome;
+        dl.appendChild(opt);
+      });
+    }
+
+    function preencherDadosCliente() {
+      const nome = document.getElementById("input-cliente").value.trim();
+      const cli = clientesLista.find(c => c.nome.toLowerCase() === nome.toLowerCase());
+      if (cli) {
+        let info = [];
+        if (cli.endereco) info.push(`End: ${cli.endereco}`);
+        if (cli.telefone) info.push(`Tel: ${cli.telefone}`);
+        if (cli.nome_pet) info.push(`Pet: ${cli.nome_pet} (${cli.especie_pet || ''})`);
+        document.getElementById("obs-entrega").value = info.join(" | ");
+      }
+    }
+
+    function toggleEntrega() {
+      const marcado = document.getElementById("check-entrega").checked;
+      document.getElementById("box-entrega").style.display = marcado ? "block" : "none";
+    }
+
+    function toggleDinheiro() {
+      const pgto = document.getElementById("forma-pagamento").value;
+      const ehDinheiro = pgto === "Dinheiro";
+      document.getElementById("box-recebido").style.display = ehDinheiro ? "block" : "none";
+      document.getElementById("linha-troco").style.display = ehDinheiro ? "flex" : "none";
+      atualizarTotais();
+    }
+
+    const campoBusca = document.getElementById("campo-busca");
+    const listaResultados = document.getElementById("lista-resultados");
+
+    campoBusca.addEventListener("input", async () => {
+      const termo = campoBusca.value.trim();
+      if (termo.length < 1) {
+        listaResultados.style.display = "none";
+        return;
+      }
+      const res = await fetch(`/api/produtos/buscar?termo=${encodeURIComponent(termo)}`);
+      const produtos = await res.json();
+
+      listaResultados.innerHTML = "";
+      if (produtos.length === 0) {
+        listaResultados.innerHTML = `<div class="search-item">Nenhum produto encontrado.</div>`;
+      } else {
+        produtos.forEach(p => {
+          const div = document.createElement("div");
+          div.className = "search-item";
+          div.innerHTML = `
+            <div>
+              <strong>${p.nome}</strong><br>
+              <small style="color:#666;">Cód: ${p.codigo_barras || '-'} | Estoque: ${p.estoque_atual} ${p.unidade}</small>
+            </div>
+            <strong style="color:#1b5e20;">${formatBRL(p.preco_venda)} / ${p.unidade}</strong>
+          `;
+          div.onclick = () => {
+            selecionarProduto(p);
+            campoBusca.value = "";
+            listaResultados.style.display = "none";
+          };
+          listaResultados.appendChild(div);
+        });
+      }
+      listaResultados.style.display = "block";
+    });
+
+    campoBusca.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const termo = campoBusca.value.trim();
+        if (!termo) return;
+
+        const res = await fetch(`/api/produtos/buscar?termo=${encodeURIComponent(termo)}`);
+        const produtos = await res.json();
+        const exato = produtos.find(p => p.codigo_barras === termo);
+
+        if (exato) {
+          selecionarProduto(exato);
+          campoBusca.value = "";
+          listaResultados.style.display = "none";
+        } else if (produtos.length === 1) {
+          selecionarProduto(produtos[0]);
+          campoBusca.value = "";
+          listaResultados.style.display = "none";
+        }
+      }
+    });
+
+    function selecionarProduto(prod) {
+      const unidade = (prod.unidade || "").toUpperCase().trim();
+      if (unidade === "KG") {
+        produtoGranelAtual = prod;
+        granelModoValor = true;
+        document.getElementById("granel-titulo").innerText = prod.nome;
+        document.getElementById("granel-preco-info").innerText = `Preço por KG: ${formatBRL(prod.preco_venda)} | Disponível: ${prod.estoque_atual} KG`;
+        document.getElementById("granel-kg").value = "";
+        document.getElementById("granel-reais").value = "";
+        document.getElementById("modal-granel").style.display = "flex";
+        setTimeout(() => document.getElementById("granel-reais").focus(), 100);
+        return;
+      }
+
+      const inputQtd = document.getElementById("campo-qtd-padrao");
+      const qtdInformada = Math.max(1, parseFloat(inputQtd.value) || 1);
+      adicionarAoCarrinho(prod, qtdInformada);
+      inputQtd.value = "1";
+      campoBusca.focus();
+    }
+
+    function calcularPorKg() {
+      granelModoValor = false;
+      const kg = parseFloat(document.getElementById("granel-kg").value);
+      if (!kg || kg <= 0) {
+        document.getElementById("granel-reais").value = "";
+        return;
+      }
+      document.getElementById("granel-reais").value = (kg * produtoGranelAtual.preco_venda).toFixed(2);
+    }
+
+    function calcularPorReais() {
+      granelModoValor = true;
+      const reais = parseFloat(document.getElementById("granel-reais").value);
+      if (!reais || reais <= 0) {
+        document.getElementById("granel-kg").value = "";
+        return;
+      }
+      const kgCalculado = reais / produtoGranelAtual.preco_venda;
+      document.getElementById("granel-kg").value = kgCalculado.toFixed(3);
+    }
+
+    function confirmarGranel() {
+      const reais = parseFloat(document.getElementById("granel-reais").value) || 0;
+      let kg = parseFloat(document.getElementById("granel-kg").value) || 0;
+
+      if (reais > 0 && kg <= 0) {
+        kg = Number((reais / produtoGranelAtual.preco_venda).toFixed(3));
+      }
+
+      if (kg <= 0 && reais <= 0) {
+        alert("Informe o valor em R$ ou o peso em KG.");
+        return;
+      }
+
+      const subtotalExato = (granelModoValor && reais > 0) ? Number(reais.toFixed(2)) : null;
+      adicionarAoCarrinho(produtoGranelAtual, kg, subtotalExato);
+      fecharModalGranel();
+    }
+
+    function fecharModalGranel() {
+      document.getElementById("modal-granel").style.display = "none";
+      campoBusca.focus();
+    }
+    function adicionarAoCarrinho(prod, qtd, subtotalFixo = null) {
+      const existente = carrinho.find(i => i.produto_id === prod.id);
+      const novaQtd = existente ? existente.quantidade + qtd : qtd;
+
+      if (novaQtd > prod.estoque_atual) {
+        alert(`⚠️ Atenção: Estoque insuficiente! Disponível: ${prod.estoque_atual} ${prod.unidade}.`);
+      }
+
+      const subtotalItem = subtotalFixo !== null
+        ? subtotalFixo
+        : Number((qtd * prod.preco_venda).toFixed(2));
+
+      if (existente && prod.unidade === "UN") {
+        existente.quantidade += qtd;
+        existente.subtotal = Number((existente.quantidade * existente.preco_unitario).toFixed(2));
+      } else {
+        carrinho.push({
+          produto_id: prod.id,
+          nome: prod.nome,
+          unidade: prod.unidade,
+          estoque_disponivel: prod.estoque_atual,
+          quantidade: Number(qtd.toFixed(3)),
+          preco_unitario: prod.preco_venda,
+          subtotal: subtotalItem
+        });
+      }
+      renderizarCarrinho();
+    }
+
+    function atualizarQtdEmTempoReal(index, valorStr) {
+      const novaQtd = parseFloat(valorStr);
+      if (isNaN(novaQtd) || novaQtd <= 0) return;
+
+      const item = carrinho[index];
+      item.quantidade = Number(novaQtd.toFixed(3));
+      item.subtotal = Number((item.quantidade * item.preco_unitario).toFixed(2));
+
+      const celulaSub = document.getElementById(`subtotal-item-${index}`);
+      if (celulaSub) celulaSub.innerText = formatBRL(item.subtotal);
+      atualizarTotais();
+    }
+
+    function confirmarQtdCarrinho(index, valorStr) {
+      const novaQtd = parseFloat(valorStr);
+      if (isNaN(novaQtd) || novaQtd <= 0) {
+        removerItem(index);
+        return;
+      }
+
+      const item = carrinho[index];
+      if (item.estoque_disponivel !== undefined && novaQtd > item.estoque_disponivel) {
+        alert(`⚠️ Atenção: Estoque insuficiente! Disponível: ${item.estoque_disponivel} ${item.unidade}.`);
+      }
+
+      item.quantidade = Number(novaQtd.toFixed(3));
+      item.subtotal = Number((item.quantidade * item.preco_unitario).toFixed(2));
+      renderizarCarrinho();
+    }
+
+    function removerItem(index) {
+      carrinho.splice(index, 1);
+      renderizarCarrinho();
+    }
+
+    function limparCarrinho() {
+      carrinho = [];
+      renderizarCarrinho();
+    }
+
+    function renderizarCarrinho() {
+      const tbody = document.getElementById("tabela-carrinho");
+      if (carrinho.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color: #888; padding: 25px;">Nenhum item adicionado ainda.</td></tr>`;
+        atualizarTotais();
+        return;
+      }
+
+      tbody.innerHTML = "";
+      carrinho.forEach((item, idx) => {
+        const step = item.unidade === "KG" ? "0.005" : "1";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${item.nome}</strong></td>
+          <td class="text-center" style="width: 145px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
+              <input type="number" class="input-qtd-tabela" value="${item.quantidade}" min="0.001" step="${step}"
+                     onfocus="this.select()"
+                     oninput="atualizarQtdEmTempoReal(${idx}, this.value)"
+                     onchange="confirmarQtdCarrinho(${idx}, this.value)"
+                     onkeydown="if(event.key==='Enter'){ this.blur(); document.getElementById('campo-busca').focus(); }">
+              <small>${item.unidade}</small>
+            </div>
+          </td>
+          <td class="text-right">${formatBRL(item.preco_unitario)}</td>
+          <td class="text-right"><strong id="subtotal-item-${idx}">${formatBRL(item.subtotal)}</strong></td>
+          <td class="text-center"><button class="btn btn-danger" onclick="removerItem(${idx})">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      atualizarTotais();
+    }
+
+    function atualizarTotais() {
+      const subtotal = carrinho.reduce((acc, item) => acc + item.subtotal, 0);
+      const desconto = parseFloat(document.getElementById("input-desconto").value) || 0;
+      const total = Math.max(0, subtotal - desconto);
+      const recebido = parseFloat(document.getElementById("input-recebido").value) || 0;
+      const troco = Math.max(0, recebido - total);
+
+      document.getElementById("txt-subtotal").innerText = formatBRL(subtotal);
+      document.getElementById("txt-total").innerText = formatBRL(total);
+      document.getElementById("txt-troco").innerText = formatBRL(troco);
+    }
+
+    async function finalizarVenda() {
+      if (carrinho.length === 0) {
+        alert("Adicione pelo menos um produto antes de finalizar.");
+        return;
+      }
+
+      const subtotal = carrinho.reduce((acc, item) => acc + item.subtotal, 0);
+      const desconto = parseFloat(document.getElementById("input-desconto").value) || 0;
+      const total = Math.max(0, subtotal - desconto);
+      const pgto = document.getElementById("forma-pagamento").value;
+      const recebido = pgto === "Dinheiro" ? (parseFloat(document.getElementById("input-recebido").value) || total) : total;
+      const troco = pgto === "Dinheiro" ? Math.max(0, recebido - total) : 0;
+
+      const payload = {
+        vendedor_nome: document.getElementById("select-vendedor").value,
+        cliente_nome: document.getElementById("input-cliente").value.trim() || "Consumidor Final",
+        eh_entrega: document.getElementById("check-entrega").checked,
+        observacao: document.getElementById("obs-entrega").value.trim(),
+        subtotal: Number(subtotal.toFixed(2)),
+        desconto: Number(desconto.toFixed(2)),
+        total: Number(total.toFixed(2)),
+        forma_pagamento: pgto,
+        valor_recebido: Number(recebido.toFixed(2)),
+        troco: Number(troco.toFixed(2)),
+        itens: carrinho
+      };
+
+      const res = await fetch("/api/vendas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alert("Erro: " + (data.detail || "Não foi possível registrar a venda."));
+        return;
+      }
+
+      gerarCupom(data.venda_id, payload);
+      limparCarrinho();
+      document.getElementById("input-desconto").value = "0";
+      document.getElementById("input-recebido").value = "";
+      document.getElementById("check-entrega").checked = false;
+      toggleEntrega();
+    }
+
+    function gerarCupom(vendaId, venda) {
+      const agora = new Date().toLocaleString('pt-BR');
+      let itensHtml = venda.itens.map(i =>
+        `<div>${i.nome}<br>&nbsp;&nbsp;${i.quantidade} ${i.unidade} x ${formatBRL(i.preco_unitario)} = <strong>${formatBRL(i.subtotal)}</strong></div>`
+      ).join("");
+
+      const blocoEntrega = venda.eh_entrega
+        ? `<div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 6px 0; margin: 8px 0;">
+             <strong>*** PEDIDO PARA ENTREGA ***</strong><br>
+             ${venda.observacao || 'Sem endereço informado'}
+           </div>`
+        : "";
+
+      document.getElementById("cupom-area").innerHTML = `
+        <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 8px;">
+          <strong>AGRO J&L — Agropecuária & Pet</strong><br>
+          Comprovante Não Fiscal — Venda #${vendaId}<br>
+          ${agora}
+        </div>
+        <div><strong>Cliente:</strong> ${venda.cliente_nome}</div>
+        <div><strong>Vendedor:</strong> ${venda.vendedor_nome}</div>
+        ${blocoEntrega}
+        <div style="border-top: 1px dashed #000; margin-top: 6px; padding-top: 6px;">
+          ${itensHtml}
+        </div>
+        <div style="border-top: 1px dashed #000; margin-top: 8px; padding-top: 6px;">
+          <div>Subtotal: ${formatBRL(venda.subtotal)}</div>
+          ${venda.desconto > 0 ? `<div>Desconto: -${formatBRL(venda.desconto)}</div>` : ""}
+          <div style="font-size: 15px;"><strong>TOTAL: ${formatBRL(venda.total)}</strong></div>
+          <div>Pagamento: ${venda.forma_pagamento}</div>
+          ${venda.forma_pagamento === "Dinheiro" ? `<div>Recebido: ${formatBRL(venda.valor_recebido)} | Troco: ${formatBRL(venda.troco)}</div>` : ""}
+        </div>
+        <div style="text-align: center; margin-top: 10px; font-size: 11px;">Obrigado pela preferência!</div>
+      `;
+      document.getElementById("modal-recibo").style.display = "flex";
+    }
+
+    function fecharRecibo() {
+      document.getElementById("modal-recibo").style.display = "none";
+      campoBusca.focus();
+    }
+  </script>
+</body>
+</html>

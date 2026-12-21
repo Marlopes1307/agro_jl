@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produtos & Granel - Agro J&L</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans select-none">
+
+    <header class="bg-green-700 text-white px-8 py-4 flex justify-between items-center shadow-md flex-wrap gap-3">
+        <div class="flex items-center gap-4">
+            <div class="bg-white text-green-800 font-black px-4 py-2 rounded-xl text-2xl tracking-tight shadow-sm">
+                AGRO J&L
+            </div>
+            <div>
+                <h1 class="text-lg font-bold leading-tight">Estoque, Produtos & Granel</h1>
+                <p class="text-xs text-green-100">Pesquisa, Alteração, Entrada de Nota Fiscal e Granel</p>
+            </div>
+        </div>
+
+        <nav class="flex items-center gap-2 text-base font-semibold flex-wrap">
+            <a href="/pdv" class="text-green-100 hover:bg-green-600 px-4 py-2 rounded-lg transition">Vendas (PDV)</a>
+            <a href="/clientes" class="text-green-100 hover:bg-green-600 px-4 py-2 rounded-lg transition">Clientes</a>
+            <a href="/produtos" class="bg-white text-green-800 px-4 py-2 rounded-lg shadow-sm">Produtos & Granel</a>
+            <a href="/caixa" class="text-green-100 hover:bg-green-600 px-4 py-2 rounded-lg transition">Caixa</a>
+            <a href="/relatorios" id="navRelatorios" class="text-green-100 hover:bg-green-600 px-4 py-2 rounded-lg transition">Relatórios</a>
+        </nav>
+
+        <div class="flex items-center gap-4">
+            <div class="text-right">
+                <p class="text-xs text-green-200" id="perfilOperadorHeader">Operador</p>
+                <p class="font-bold text-base" id="nomeOperadorHeader">Admin</p>
+            </div>
+            <button onclick="trocarUsuario()" class="bg-green-800 hover:bg-amber-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs border border-green-500 transition shadow-sm">
+                🔄 Trocar Usuário
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto flex flex-col gap-5">
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center justify-between">
+            <div class="flex-1 min-w-[260px] flex gap-2 flex-wrap">
+                <input type="text" id="campoPesquisaProduto" placeholder="🔍 Pesquisar produto por código de barras ou nome para alterar..."
+                    oninput="renderizarTabela()"
+                    class="flex-1 min-w-[220px] bg-slate-50 border-2 border-slate-300 rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:border-green-600">
+                
+                <select id="filtroAlertaProduto" onchange="renderizarTabela()"
+                    class="bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 focus:outline-none focus:border-green-600">
+                    <option value="todos">Todos os Itens</option>
+                    <option value="baixo">⚠️ Estoque Baixo</option>
+                    <option value="validade">📅 Vencidos / Vencendo (30d)</option>
+                </select>
+            </div>
+
+            <div class="flex gap-2.5 flex-wrap">
+                <button type="button" onclick="abrirModalEntradaNota()"
+                    class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+                    📥 Entrada de Nota
+                </button>
+                <button type="button" onclick="abrirModalGranel()"
+                    class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+                    ⚖️ Abrir Saco Granel
+                </button>
+                <button type="button" onclick="abrirModalNovoProduto()"
+                    class="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+                    + Novo Produto
+                </button>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+                            <th class="py-3.5 px-4">Código</th>
+                            <th class="py-3.5 px-4">Produto</th>
+                            <th class="py-3.5 px-4">Categoria</th>
+                            <th class="py-3.5 px-4 text-right">Custo</th>
+                            <th class="py-3.5 px-4 text-right">Venda</th>
+                            <th class="py-3.5 px-4 text-right">Estoque Atual</th>
+                            <th class="py-3.5 px-4 text-center">Validade</th>
+                            <th class="py-3.5 px-4 text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaProdutos" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL CADASTRAR / ALTERAR PRODUTO -->
+    <div id="modalProduto" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h2 id="tituloModalProduto" class="text-xl font-black text-slate-800">Cadastrar Novo Produto</h2>
+                <button type="button" onclick="fecharModalProduto()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+            </div>
+
+            <form onsubmit="salvarProduto(event)" class="space-y-4">
+                <input type="hidden" id="produtoId">
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Código de Barras *</label>
+                        <input type="text" id="codigoBarras" required placeholder="Bipe ou digite..."
+                            onblur="verificarCodigoExistente()"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-green-600">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nome do Produto *</label>
+                        <input type="text" id="nomeProduto" required placeholder="Ex: Ração Golden Cães Adultos 15kg"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-green-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Categoria</label>
+                        <select id="categoriaProduto"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-green-600">
+                            <option value="Ração">Ração</option>
+                            <option value="Medicamento / Vacina">Medicamento / Vacina</option>
+                            <option value="Acessório / Brinquedo">Acessório / Brinquedo</option>
+                            <option value="Higiene & Beleza">Higiene & Beleza</option>
+                            <option value="Agro / Sementes / Jardim">Agro / Sementes / Jardim</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tipo de Venda (Unidade)</label>
+                        <select id="unidadeProduto"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-green-600">
+                            <option value="UN">UN - Unidade / Saco Fechado</option>
+                            <option value="KG">KG - Venda a Granel (Por Quilo)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Preço de Custo (R$) *</label>
+                        <input type="number" id="precoCusto" step="0.01" min="0" required placeholder="0.00"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-green-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Preço de Venda (R$) *</label>
+                        <input type="number" id="precoVenda" step="0.01" min="0" required placeholder="0.00"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-green-700 focus:outline-none focus:border-green-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Data de Validade</label>
+                        <input type="date" id="dataValidade"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-green-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Estoque Atual (UN ou KG) *</label>
+                        <input type="number" id="estoqueAtual" step="0.001" required placeholder="0"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-green-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Estoque Mínimo (Alerta)</label>
+                        <input type="number" id="estoqueMinimo" step="0.1" value="3"
+                            class="w-full border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-green-600">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="fecharModalProduto()"
+                        class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-2.5 rounded-xl text-sm">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="bg-green-700 hover:bg-green-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-sm">
+                        ✔ Salvar Alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- MODAL ENTRADA DE MERCADORIA VIA NOTA FISCAL -->
+    <div id="modalEntradaNota" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-4xl w-full shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h2 class="text-xl font-black text-blue-800">📥 Entrada de Mercadoria via Nota Fiscal</h2>
+                <button type="button" onclick="fecharModalEntradaNota()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Número da Nota Fiscal</label>
+                    <input type="text" id="notaNumero" placeholder="Ex: 00012345"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fornecedor / Distribuidora</label>
+                    <input type="text" id="notaFornecedor" placeholder="Ex: Distribuidora Pet Goiás"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Observação</label>
+                    <input type="text" id="notaObs" placeholder="Opcional..."
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+            </div>
+
+            <!-- Adicionar Item na Nota (Busca por Código de Barras ou Nome) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end bg-blue-50/70 p-3.5 rounded-xl border border-blue-200">
+                <div class="md:col-span-5 relative" id="boxBuscaProdutoNota">
+                    <label class="block text-xs font-bold text-blue-900 uppercase mb-1">🔍 Código de Barras ou Nome *</label>
+                    <input type="hidden" id="notaProdutoIdSelecionado">
+                    <input type="text" id="notaBuscaProduto" autocomplete="off"
+                        placeholder="Bipe o código ou digite o nome..."
+                        oninput="filtrarProdutosNota()"
+                        onkeydown="enterBuscaProdutoNota(event)"
+                        class="w-full bg-white border-2 border-blue-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:border-blue-700">
+                    
+                    <div id="notaListaResultados"
+                        class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-56 overflow-y-auto z-50 divide-y divide-slate-100">
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-blue-900 uppercase mb-1">Qtd Entrada *</label>
+                    <input type="number" id="notaQtd" step="0.001" min="0.001" placeholder="0"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('notaCusto').focus(); }"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-center">
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-blue-900 uppercase mb-1">Novo Custo (R$) *</label>
+                    <input type="number" id="notaCusto" step="0.01" min="0" placeholder="0.00"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); adicionarItemNota(); }"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-blue-900 uppercase mb-1">Novo Venda (R$)</label>
+                    <input type="number" id="notaVenda" step="0.01" min="0" placeholder="0.00"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); adicionarItemNota(); }"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-green-700">
+                </div>
+
+                <div class="md:col-span-1">
+                    <button type="button" onclick="adicionarItemNota()"
+                        class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 px-2 rounded-lg text-sm">
+                        + Add
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-xs font-bold text-slate-600 uppercase">
+                            <th class="py-2.5 px-3">Produto</th>
+                            <th class="py-2.5 px-3 text-center">Qtd Entrada</th>
+                            <th class="py-2.5 px-3 text-right">Custo Unit.</th>
+                            <th class="py-2.5 px-3 text-right">Venda Unit.</th>
+                            <th class="py-2.5 px-3 text-right">Subtotal Custo</th>
+                            <th class="py-2.5 px-3 text-center">X</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaItensNota" class="divide-y divide-slate-100">
+                        <tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhum item incluído na nota ainda.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+                <div class="text-base font-bold text-slate-700">
+                    Total da Nota: <span id="totalNotaValor" class="text-xl font-black text-blue-800">R$ 0,00</span>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="fecharModalEntradaNota()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Cancelar</button>
+                    <button type="button" onclick="salvarEntradaNota()" class="bg-green-700 hover:bg-green-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-sm">
+                        ✔ Confirmar Entrada no Estoque
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ABRIR SACO PARA GRANEL -->
+    <div id="modalGranel" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-black text-amber-700">⚖️ Abrir Saco para Venda a Granel</h2>
+                <button type="button" onclick="fecharModalGranel()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">1. Escolha o Saco Fechado (UN)</label>
+                    <select id="selectSacoOrigem" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">2. Escolha o Produto a Granel (KG)</label>
+                    <select id="selectGranelDestino" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">3. Peso do Saco (KG)</label>
+                    <input type="number" id="pesoConversaoKg" value="15" step="0.5" min="0.5"
+                        class="w-full border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="fecharModalGranel()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm">Cancelar</button>
+                <button type="button" onclick="confirmarConversaoGranel()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2 rounded-xl text-sm">Confirmar Conversão</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        let listaProdutos = [];
+        let itensNotaAtual = [];
+
+        function normalizarTexto(str) {
+            return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const user = JSON.parse(localStorage.getItem("usuario_agro") || "{}");
+            if (user.nome) {
+                document.getElementById("nomeOperadorHeader").innerText = user.nome;
+                document.getElementById("perfilOperadorHeader").innerText = user.perfil === "admin" ? "Administrador" : "Vendedor";
+                if (user.perfil === "vendedor") {
+                    document.getElementById("navRelatorios").style.display = "none";
+                }
+            }
+            carregarProdutos();
+        });
+
+        function trocarUsuario() {
+            localStorage.removeItem("usuario_agro");
+            window.location.href = "/";
+        }
+
+        async function carregarProdutos() {
+            const res = await fetch("/api/produtos");
+            listaProdutos = await res.json();
+            renderizarTabela();
+        }
+
+        function infoValidade(dataStr) {
+            if (!dataStr) return { texto: "-", badge: "text-slate-400", alerta: false };
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+            const val = new Date(dataStr + "T00:00:00");
+            const dias = Math.ceil((val - hoje) / (1000 * 60 * 60 * 24));
+            const br = dataStr.split("-").reverse().join("/");
+
+            if (dias < 0) return { texto: `${br} (Vencido)`, badge: "bg-rose-100 text-rose-700 px-2 py-0.5 rounded font-bold text-xs", alerta: true };
+            if (dias <= 30) return { texto: `${br} (${dias}d)`, badge: "bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold text-xs", alerta: true };
+            return { texto: br, badge: "text-slate-600 text-xs", alerta: false };
+        }
+
+        function renderizarTabela() {
+            const termo = normalizarTexto(document.getElementById("campoPesquisaProduto").value);
+            const filtroAlerta = document.getElementById("filtroAlertaProduto").value;
+            const tbody = document.getElementById("tabelaProdutos");
+
+            const filtrados = listaProdutos.filter(p => {
+                const bateTexto = normalizarTexto(p.nome).includes(termo) || normalizarTexto(p.codigo_barras).includes(termo);
+                if (!bateTexto) return false;
+                if (filtroAlerta === "baixo") return p.estoque_atual <= p.estoque_minimo;
+                if (filtroAlerta === "validade") return infoValidade(p.data_validade).alerta;
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Nenhum produto encontrado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = "";
+            filtrados.forEach(p => {
+                const baixo = p.estoque_atual <= p.estoque_minimo;
+                const estFmt = p.unidade === "KG" ? Number(p.estoque_atual).toFixed(3) : p.estoque_atual;
+                const val = infoValidade(p.data_validade);
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">${p.codigo_barras || '-'}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${p.nome}</td>
+                        <td class="py-3 px-4 text-slate-600 text-xs">${p.categoria || '-'}</td>
+                        <td class="py-3 px-4 text-right text-slate-600">${formatBRL(p.preco_custo)}</td>
+                        <td class="py-3 px-4 text-right font-bold text-green-700">${formatBRL(p.preco_venda)}</td>
+                        <td class="py-3 px-4 text-right">
+                            <span class="px-2.5 py-1 rounded-lg font-bold text-xs ${baixo ? 'bg-rose-100 text-rose-700' : 'bg-green-100 text-green-800'}">
+                                ${estFmt} ${p.unidade}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center"><span class="${val.badge}">${val.texto}</span></td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button type="button" onclick="editarProduto(${p.id})" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs mr-1">
+                                ✏️ Alterar
+                            </button>
+                            <button type="button" onclick="excluirProduto(${p.id})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2.5 py-1.5 rounded-lg text-xs">
+                                🗑️
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function abrirModalNovoProduto() {
+            document.getElementById("tituloModalProduto").innerText = "Cadastrar Novo Produto";
+            document.getElementById("produtoId").value = "";
+            document.getElementById("codigoBarras").value = "";
+            document.getElementById("nomeProduto").value = "";
+            document.getElementById("categoriaProduto").value = "Ração";
+            document.getElementById("unidadeProduto").value = "UN";
+            document.getElementById("precoCusto").value = "";
+            document.getElementById("precoVenda").value = "";
+            document.getElementById("dataValidade").value = "";
+            document.getElementById("estoqueAtual").value = "";
+            document.getElementById("estoqueMinimo").value = "3";
+            document.getElementById("modalProduto").classList.remove("hidden");
+            setTimeout(() => document.getElementById("codigoBarras").focus(), 100);
+        }
+
+        function editarProduto(id) {
+            const p = listaProdutos.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById("tituloModalProduto").innerText = `✏️ Alterar Produto #${p.id}`;
+            document.getElementById("produtoId").value = p.id;
+            document.getElementById("codigoBarras").value = p.codigo_barras || "";
+            document.getElementById("nomeProduto").value = p.nome;
+            document.getElementById("categoriaProduto").value = p.categoria || "Ração";
+            document.getElementById("unidadeProduto").value = p.unidade;
+            document.getElementById("precoCusto").value = p.preco_custo;
+            document.getElementById("precoVenda").value = p.preco_venda;
+            document.getElementById("dataValidade").value = p.data_validade || "";
+            document.getElementById("estoqueAtual").value = p.estoque_atual;
+            document.getElementById("estoqueMinimo").value = p.estoque_minimo;
+            document.getElementById("modalProduto").classList.remove("hidden");
+        }
+
+        function verificarCodigoExistente() {
+            const idAtual = document.getElementById("produtoId").value;
+            const cod = document.getElementById("codigoBarras").value.trim();
+            if (!cod || idAtual) return;
+            const existente = listaProdutos.find(p => (p.codigo_barras || "").trim() === cod);
+            if (existente) editarProduto(existente.id);
+        }
+
+        function fecharModalProduto() {
+            document.getElementById("modalProduto").classList.add("hidden");
+        }
+
+        async function salvarProduto(e) {
+            e.preventDefault();
+            const id = document.getElementById("produtoId").value;
+            const payload = {
+                codigo_barras: document.getElementById("codigoBarras").value.trim(),
+                nome: document.getElementById("nomeProduto").value.trim(),
+                categoria: document.getElementById("categoriaProduto").value,
+                unidade: document.getElementById("unidadeProduto").value,
+                preco_custo: parseFloat(document.getElementById("precoCusto").value) || 0,
+                preco_venda: parseFloat(document.getElementById("precoVenda").value) || 0,
+                estoque_atual: parseFloat(document.getElementById("estoqueAtual").value) || 0,
+                estoque_minimo: parseFloat(document.getElementById("estoqueMinimo").value) || 3,
+                data_validade: document.getElementById("dataValidade").value || null
+            };
+
+            const url = id ? `/api/produtos/${id}` : "/api/produtos";
+            const method = id ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || "Erro ao salvar produto.");
+                return;
+            }
+            fecharModalProduto();
+            carregarProdutos();
+        }
+
+        async function excluirProduto(id) {
+            if (!confirm("Deseja realmente excluir este produto?")) return;
+            const res = await fetch(`/api/produtos/${id}`, { method: "DELETE" });
+            if (res.ok) carregarProdutos();
+        }
+        function abrirModalEntradaNota() {
+            itensNotaAtual = [];
+            document.getElementById("notaNumero").value = "";
+            document.getElementById("notaFornecedor").value = "";
+            document.getElementById("notaObs").value = "";
+            limparSelecaoProdutoNota();
+            renderizarItensNota();
+            document.getElementById("modalEntradaNota").classList.remove("hidden");
+            setTimeout(() => document.getElementById("notaBuscaProduto").focus(), 100);
+        }
+
+        function fecharModalEntradaNota() {
+            document.getElementById("modalEntradaNota").classList.add("hidden");
+        }
+
+        function limparSelecaoProdutoNota() {
+            document.getElementById("notaProdutoIdSelecionado").value = "";
+            document.getElementById("notaBuscaProduto").value = "";
+            document.getElementById("notaQtd").value = "";
+            document.getElementById("notaCusto").value = "";
+            document.getElementById("notaVenda").value = "";
+            document.getElementById("notaListaResultados").classList.add("hidden");
+        }
+
+        function selecionarProdutoParaNota(prod) {
+            document.getElementById("notaProdutoIdSelecionado").value = prod.id;
+            document.getElementById("notaBuscaProduto").value = `${prod.codigo_barras ? prod.codigo_barras + ' - ' : ''}${prod.nome} (${prod.unidade})`;
+            document.getElementById("notaCusto").value = prod.preco_custo;
+            document.getElementById("notaVenda").value = prod.preco_venda;
+            document.getElementById("notaListaResultados").classList.add("hidden");
+            document.getElementById("notaQtd").focus();
+        }
+
+        function filtrarProdutosNota() {
+            document.getElementById("notaProdutoIdSelecionado").value = "";
+            const termo = normalizarTexto(document.getElementById("notaBuscaProduto").value);
+            const listaDiv = document.getElementById("notaListaResultados");
+
+            if (!termo) {
+                listaDiv.classList.add("hidden");
+                return;
+            }
+
+            const encontrados = listaProdutos.filter(p =>
+                normalizarTexto(p.nome).includes(termo) ||
+                normalizarTexto(p.codigo_barras).includes(termo)
+            ).slice(0, 15);
+
+            listaDiv.innerHTML = "";
+            if (encontrados.length === 0) {
+                listaDiv.innerHTML = `<div class="p-3 text-xs text-slate-500">Nenhum produto encontrado.</div>`;
+            } else {
+                encontrados.forEach(p => {
+                    const itemEl = document.createElement("div");
+                    itemEl.className = "p-2.5 hover:bg-blue-50 cursor-pointer flex justify-between items-center text-xs";
+                    itemEl.innerHTML = `
+                        <div>
+                            <strong class="text-slate-800 text-sm">${p.nome}</strong><br>
+                            <span class="text-slate-500 font-mono">Cód: ${p.codigo_barras || '-'} | Estoque: ${p.estoque_atual} ${p.unidade}</span>
+                        </div>
+                        <span class="font-bold text-blue-700">${formatBRL(p.preco_custo)}</span>
+                    `;
+                    itemEl.onclick = () => selecionarProdutoParaNota(p);
+                    listaDiv.appendChild(itemEl);
+                });
+            }
+            listaDiv.classList.remove("hidden");
+        }
+
+        function enterBuscaProdutoNota(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const termoNorm = normalizarTexto(document.getElementById("notaBuscaProduto").value);
+                if (!termoNorm) return;
+
+                const exato = listaProdutos.find(p => normalizarTexto(p.codigo_barras) === termoNorm);
+                if (exato) {
+                    selecionarProdutoParaNota(exato);
+                    return;
+                }
+
+                const filtrados = listaProdutos.filter(p =>
+                    normalizarTexto(p.nome).includes(termoNorm) ||
+                    normalizarTexto(p.codigo_barras).includes(termoNorm)
+                );
+                if (filtrados.length === 1) {
+                    selecionarProdutoParaNota(filtrados[0]);
+                }
+            }
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#boxBuscaProdutoNota")) {
+                const listaDiv = document.getElementById("notaListaResultados");
+                if (listaDiv) listaDiv.classList.add("hidden");
+            }
+        });
+
+        function adicionarItemNota() {
+            const id = parseInt(document.getElementById("notaProdutoIdSelecionado").value);
+            const prod = listaProdutos.find(p => p.id === id);
+            const qtd = parseFloat(document.getElementById("notaQtd").value);
+            const custo = parseFloat(document.getElementById("notaCusto").value) || 0;
+            const venda = parseFloat(document.getElementById("notaVenda").value) || 0;
+
+            if (!prod) {
+                alert("Selecione um produto da lista ou bipe um código de barras válido.");
+                document.getElementById("notaBuscaProduto").focus();
+                return;
+            }
+            if (!qtd || qtd <= 0) {
+                alert("Informe uma quantidade de entrada válida.");
+                document.getElementById("notaQtd").focus();
+                return;
+            }
+
+            itensNotaAtual.push({
+                produto_id: prod.id,
+                nome: prod.nome,
+                unidade: prod.unidade,
+                quantidade: qtd,
+                preco_custo: custo,
+                preco_venda: venda
+            });
+
+            limparSelecaoProdutoNota();
+            renderizarItensNota();
+            document.getElementById("notaBuscaProduto").focus();
+        }
+
+        function removerItemNota(idx) {
+            itensNotaAtual.splice(idx, 1);
+            renderizarItensNota();
+        }
+
+        function renderizarItensNota() {
+            const tbody = document.getElementById("tabelaItensNota");
+            if (itensNotaAtual.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhum item incluído na nota ainda.</td></tr>`;
+                document.getElementById("totalNotaValor").innerText = "R$ 0,00";
+                return;
+            }
+
+            let total = 0;
+            tbody.innerHTML = "";
+            itensNotaAtual.forEach((item, idx) => {
+                const sub = item.quantidade * item.preco_custo;
+                total += sub;
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="py-2 px-3 font-bold">${item.nome}</td>
+                        <td class="py-2 px-3 text-center font-bold text-green-700">+${item.quantidade} ${item.unidade}</td>
+                        <td class="py-2 px-3 text-right">${formatBRL(item.preco_custo)}</td>
+                        <td class="py-2 px-3 text-right">${formatBRL(item.preco_venda)}</td>
+                        <td class="py-2 px-3 text-right font-bold">${formatBRL(sub)}</td>
+                        <td class="py-2 px-3 text-center">
+                            <button type="button" onclick="removerItemNota(${idx})" class="text-rose-600 font-bold">✕</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById("totalNotaValor").innerText = formatBRL(total);
+        }
+
+        async function salvarEntradaNota() {
+            if (itensNotaAtual.length === 0) {
+                alert("Adicione pelo menos um produto antes de confirmar.");
+                return;
+            }
+
+            const payload = {
+                numero_nota: document.getElementById("notaNumero").value.trim(),
+                fornecedor: document.getElementById("notaFornecedor").value.trim(),
+                observacao: document.getElementById("notaObs").value.trim(),
+                itens: itensNotaAtual
+            };
+
+            const res = await fetch("/api/entradas-nota", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || "Erro ao lançar entrada de nota.");
+                return;
+            }
+
+            alert("✅ " + data.mensagem);
+            fecharModalEntradaNota();
+            carregarProdutos();
+        }
+
+        function abrirModalGranel() {
+            const selSaco = document.getElementById("selectSacoOrigem");
+            const selDest = document.getElementById("selectGranelDestino");
+            selSaco.innerHTML = "";
+            selDest.innerHTML = "";
+
+            listaProdutos.forEach(p => {
+                if (p.unidade === "UN") {
+                    selSaco.innerHTML += `<option value="${p.id}">${p.nome} (${p.estoque_atual} un)</option>`;
+                } else if (p.unidade === "KG") {
+                    selDest.innerHTML += `<option value="${p.id}">${p.nome} (${p.estoque_atual} kg)</option>`;
+                }
+            });
+            document.getElementById("modalGranel").classList.remove("hidden");
+        }
+
+        function fecharModalGranel() {
+            document.getElementById("modalGranel").classList.add("hidden");
+        }
+
+        async function confirmarConversaoGranel() {
+            const payload = {
+                saco_id: parseInt(document.getElementById("selectSacoOrigem").value),
+                granel_id: parseInt(document.getElementById("selectGranelDestino").value),
+                peso_kg: parseFloat(document.getElementById("pesoConversaoKg").value)
+            };
+            const res = await fetch("/api/produtos/converter-granel", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || "Erro na conversão.");
+                return;
+            }
+            alert("✅ Saco convertido para granel com sucesso!");
+            fecharModalGranel();
+            carregarProdutos();
+        }
+    </script>
+</body>
+</html>

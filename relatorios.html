@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatórios & Gestão - Agro J&L</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #263238;
+      --border: #dfe4ea;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header small { opacity: 0.85; font-size: 12px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.12);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.28); }
+
+    .container { max-width: 1280px; margin: 25px auto; padding: 0 20px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #e0e6ed;
+      color: var(--text);
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .filters-bar {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; font-weight: bold; color: #546e7a; }
+    input, select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+      color: white;
+      background: var(--primary);
+    }
+    .btn:hover { background: var(--primary-light); }
+    .btn-secondary { background: #37474f; }
+    .btn-danger { background: #c62828; padding: 6px 10px; font-size: 12px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: 10px;
+      border-left: 5px solid var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .kpi-card span { font-size: 13px; color: #607d8b; font-weight: 600; }
+    .kpi-card h2 { margin: 8px 0 0; font-size: 24px; color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    th { background: #f8f9fa; color: #455a64; font-weight: 700; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .mono { font-family: monospace; font-size: 13px; }
+    .badge-low { background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+    .badge-warn { background: #fff3e0; color: #e65100; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+    .badge-tipo { padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .tipo-entrega { background: #fff3e0; color: #e65100; }
+    .tipo-balcao { background: #e8f5e9; color: #2e7d32; }
+
+    .resumo-fechamento-box {
+      margin-top: 20px;
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .linha-total {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed #cfd8dc;
+      font-size: 14px;
+    }
+    .linha-total.destaque {
+      font-size: 16px;
+      font-weight: bold;
+      border-bottom: none;
+      border-top: 2px solid #90a4ae;
+      padding-top: 8px;
+      margin-top: 5px;
+      color: var(--primary);
+    }
+
+    .print-only { display: none; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      width: 95%;
+      max-width: 550px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @media print {
+      body { background: white; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; border: none; padding: 0; margin-bottom: 15px; }
+      table { font-size: 11px; }
+      th, td { border: 1px solid #000 !important; padding: 5px !important; color: #000 !important; }
+      .resumo-fechamento-box { border: 1px solid #000; background: #fff; page-break-inside: avoid; }
+      .linha-total { border-bottom: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="no-print">
+    <div>
+      <h1>AGRO J&L — Relatórios & Administração</h1>
+      <small>Faturamento, Produtos Vendidos, Falta de Estoque e Balanço</small>
+    </div>
+    <nav>
+      <a href="/pdv">Vendas (PDV)</a>
+      <a href="/clientes">Clientes</a>
+      <a href="/produtos">Produtos & Granel</a>
+      <a href="/caixa">Caixa</a>
+      <a href="/relatorios" class="active">Relatórios</a>
+      <a href="/" onclick="localStorage.removeItem('usuario_agro')">🔄 Sair</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="tabs no-print">
+      <button type="button" class="tab-btn active" id="btn-tab-vendas" onclick="trocarAba('vendas')">📊 Faturamento & Vendas</button>
+      <button type="button" class="tab-btn" id="btn-tab-prod-vendidos" onclick="trocarAba('prod-vendidos')">📦 Produtos Vendidos</button>
+      <button type="button" class="tab-btn" id="btn-tab-falta" onclick="trocarAba('falta')">⚠️ Produtos em Falta</button>
+      <button type="button" class="tab-btn" id="btn-tab-balanco" onclick="trocarAba('balanco')">📋 Balanço de Estoque</button>
+      <button type="button" class="tab-btn" onclick="abrirModalUsuarios()" style="margin-left: auto; background: #37474f; color: white;">👥 Usuários</button>
+    </div>
+    <!-- ABA 1: FATURAMENTO E VENDAS -->
+    <div id="secao-vendas">
+      <div class="card no-print">
+        <div class="filters-bar">
+          <div class="form-group">
+            <label>Data Inicial</label>
+            <input type="date" id="data-inicio">
+          </div>
+          <div class="form-group">
+            <label>Data Final</label>
+            <input type="date" id="data-fim">
+          </div>
+          <button type="button" class="btn" onclick="carregarRelatorioVendas()">🔍 Filtrar Período</button>
+          <button type="button" class="btn btn-secondary" onclick="imprimirRelatorioVendas()" style="margin-left: auto;">🖨️ Imprimir Relatório de Vendas</button>
+        </div>
+      </div>
+
+      <div class="print-only" style="margin-bottom: 15px; border-bottom: 2px solid #000; padding-bottom: 8px;">
+        <h2 style="margin: 0;">AGRO J&L — Relatório Detalhado de Vendas</h2>
+        <div id="info-impressao-vendas" style="font-size: 12px; margin-top: 4px;"></div>
+      </div>
+
+      <div class="kpi-grid no-print">
+        <div class="kpi-card">
+          <span>Vendas Realizadas</span>
+          <h2 id="kpi-qtd">0</h2>
+        </div>
+        <div class="kpi-card">
+          <span>Faturamento Bruto</span>
+          <h2 id="kpi-faturamento">R$ 0,00</h2>
+        </div>
+        <div class="kpi-card">
+          <span>Descontos Concedidos</span>
+          <h2 id="kpi-descontos">R$ 0,00</h2>
+        </div>
+        <div class="kpi-card" style="border-left-color: #0277bd;">
+          <span>Lucro Bruto Estimado</span>
+          <h2 id="kpi-lucro">R$ 0,00</h2>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" class="no-print">🧾 Vendas Realizadas no Período</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Data/Hora</th>
+              <th>Tipo de Venda</th>
+              <th>Cliente</th>
+              <th>Vendedor</th>
+              <th>Pagamento</th>
+              <th class="text-right">Total</th>
+              <th class="text-center no-print">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-ultimas-vendas"></tbody>
+        </table>
+
+        <div class="resumo-fechamento-box">
+          <div>
+            <h4 style="margin: 0 0 8px 0; color: #37474f;">💳 Totais por Forma de Pagamento</h4>
+            <div id="lista-totais-pagamento"></div>
+          </div>
+
+          <div>
+            <h4 style="margin: 0 0 8px 0; color: #37474f;">💰 Resumo Geral do Período</h4>
+            <div class="linha-total">
+              <span>Quantidade de Vendas:</span>
+              <strong id="resumo-qtd-vendas">0</strong>
+            </div>
+            <div class="linha-total">
+              <span>Subtotal das Vendas:</span>
+              <strong id="resumo-subtotal-geral">R$ 0,00</strong>
+            </div>
+            <div class="linha-total">
+              <span>(-) Descontos Concedidos:</span>
+              <strong id="resumo-descontos-geral">R$ 0,00</strong>
+            </div>
+            <div class="linha-total destaque">
+              <span>TOTAL GERAL DAS VENDAS:</span>
+              <span id="resumo-total-geral">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3 style="margin-top:0;">🏆 Vendas por Vendedor</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Vendedor</th>
+              <th class="text-center">Qtd. Vendas</th>
+              <th class="text-right">Total Vendido</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-vendedores"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- ABA 2: PRODUTOS VENDIDOS POR PERÍODO -->
+    <div id="secao-prod-vendidos" style="display: none;">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+          <div>
+            <h2 style="margin: 0;">📦 Relatório de Produtos Vendidos no Período — Agro J&L</h2>
+            <small id="info-impressao-prod-vendidos" style="color: #607d8b;">Saída detalhada de mercadorias por código e descrição</small>
+          </div>
+          <button type="button" class="btn btn-secondary no-print" onclick="imprimirProdutosVendidos()">🖨️ Imprimir Produtos Vendidos</button>
+        </div>
+
+        <div class="filters-bar no-print" style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">
+          <div class="form-group">
+            <label>Data Inicial</label>
+            <input type="date" id="pv-data-inicio">
+          </div>
+          <div class="form-group">
+            <label>Data Final</label>
+            <input type="date" id="pv-data-fim">
+          </div>
+          <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label>Filtrar Código ou Descrição</label>
+            <input type="text" id="pv-busca" placeholder="Ex: Golden, 789..." oninput="carregarProdutosVendidos()">
+          </div>
+          <button type="button" class="btn" onclick="carregarProdutosVendidos()">🔍 Buscar</button>
+        </div>
+
+        <div style="display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 15px; background: #f8f9fa; padding: 12px 15px; border-radius: 6px; font-size: 14px;">
+          <div><strong>Produtos Diferentes Vendidos:</strong> <span id="pv-qtd-itens">0</span></div>
+          <div><strong>Custo Total das Saídas:</strong> <span id="pv-total-custo">R$ 0,00</span></div>
+          <div><strong>Total Vendido:</strong> <span id="pv-total-faturado" style="color: var(--primary); font-weight: bold;">R$ 0,00</span></div>
+          <div><strong>Lucro Bruto:</strong> <span id="pv-total-lucro" style="color: #0277bd; font-weight: bold;">R$ 0,00</span></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descrição do Produto</th>
+              <th class="text-center">Unid.</th>
+              <th class="text-right">Qtd / Peso Vendido</th>
+              <th class="text-right">Custo Total</th>
+              <th class="text-right">Total Vendido</th>
+              <th class="text-right">Lucro</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-prod-vendidos"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABA 3: LISTA DE PRODUTOS EM FALTA -->
+    <div id="secao-falta" style="display: none;">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+          <div>
+            <h2 style="margin: 0;">⚠️ Lista de Produtos em Falta / Reposição — Agro J&L</h2>
+            <small id="info-impressao-falta" style="color: #607d8b;">Itens zerados ou abaixo do estoque mínimo</small>
+          </div>
+          <button type="button" class="btn btn-secondary no-print" onclick="imprimirProdutosFalta()">🖨️ Imprimir Lista de Produtos em Falta</button>
+        </div>
+
+        <div class="filters-bar no-print" style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">
+          <div class="form-group">
+            <label>Situação do Estoque</label>
+            <select id="falta-tipo" onchange="carregarProdutosFalta()">
+              <option value="todos">Todos em Falta (Zerados + Abaixo do Mínimo)</option>
+              <option value="zerados">🔴 Somente Estoque Zerado (0)</option>
+              <option value="minimo">🟡 Somente Abaixo do Mínimo</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="falta-categoria" onchange="carregarProdutosFalta()">
+              <option value="Todas">Todas as Categorias</option>
+              <option value="Ração">Ração</option>
+              <option value="Medicamento / Vacina">Medicamento / Vacina</option>
+              <option value="Medicamento">Medicamento</option>
+              <option value="Acessório / Brinquedo">Acessório / Brinquedo</option>
+              <option value="Higiene & Beleza">Higiene & Beleza</option>
+              <option value="Agro / Sementes / Jardim">Agro / Sementes / Jardim</option>
+              <option value="Geral">Geral</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 15px; background: #fff8e1; border: 1px solid #ffe082; padding: 12px 15px; border-radius: 6px; font-size: 14px;">
+          <div><strong>Total de Itens para Reposição:</strong> <span id="falta-total-itens">0</span></div>
+          <div><strong>Itens Completamente Zerados:</strong> <span id="falta-qtd-zerados" style="color: #c62828; font-weight: bold;">0</span></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descrição do Produto</th>
+              <th class="text-center">Status</th>
+              <th class="text-right">Estoque Atual</th>
+              <th class="text-right">Estoque Mínimo</th>
+              <th class="text-right">Último Custo</th>
+              <th class="text-center" style="width: 110px;">Qtd. Pedido</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-produtos-falta"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABA 4: RELATÓRIO DE BALANÇO DE ESTOQUE -->
+    <div id="secao-balanco" style="display: none;">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+          <div>
+            <h2 style="margin: 0;">📋 Relatório de Balanço de Estoque — Agro J&L</h2>
+            <small id="info-impressao-balanco" style="color: #607d8b;">Conferência física de mercadorias</small>
+          </div>
+          <button type="button" class="btn btn-secondary no-print" onclick="imprimirBalanco()">🖨️ Imprimir Folha de Balanço</button>
+        </div>
+
+        <div class="filters-bar no-print" style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">
+          <div class="form-group" style="flex: 1; min-width: 220px;">
+            <label>Buscar por Código ou Descrição</label>
+            <input type="text" id="balanco-busca" placeholder="Ex: 78910001 ou Ração Golden..." oninput="carregarBalanco()">
+          </div>
+
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="balanco-categoria" onchange="carregarBalanco()">
+              <option value="Todas">Todas as Categorias</option>
+              <option value="Ração">Ração</option>
+              <option value="Medicamento / Vacina">Medicamento / Vacina</option>
+              <option value="Medicamento">Medicamento</option>
+              <option value="Acessório / Brinquedo">Acessório / Brinquedo</option>
+              <option value="Higiene & Beleza">Higiene & Beleza</option>
+              <option value="Agro / Sementes / Jardim">Agro / Sementes / Jardim</option>
+              <option value="Geral">Geral</option>
+            </select>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 6px; padding-bottom: 10px; cursor: pointer; font-size: 14px;">
+            <input type="checkbox" id="balanco-baixo" onchange="carregarBalanco()"> Apenas Estoque Baixo
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 15px; background: #f8f9fa; padding: 12px 15px; border-radius: 6px; font-size: 14px;">
+          <div><strong>Itens Listados:</strong> <span id="bal-qtd-itens">0</span></div>
+          <div><strong>Patrimônio em Estoque (Custo):</strong> <span id="bal-total-custo">R$ 0,00</span></div>
+          <div><strong>Potencial de Venda:</strong> <span id="bal-total-venda">R$ 0,00</span></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descrição do Produto</th>
+              <th class="text-center">Unid.</th>
+              <th class="text-right">Estoque Sistema</th>
+              <th class="text-right">Preço Custo</th>
+              <th class="text-right">Total Custo</th>
+              <th class="text-center" style="width: 110px;">Contagem Física</th>
+              <th class="text-center" style="width: 90px;">Diferença</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-balanco"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GERENCIAR USUÁRIOS -->
+  <div id="modal-usuarios" class="modal no-print">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h3 style="margin: 0;">👥 Equipe & Permissões</h3>
+        <button type="button" onclick="fecharModalUsuarios()" style="border:none; background:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div style="display: grid; gap: 10px; margin-bottom: 20px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+        <input type="text" id="novo-nome" placeholder="Nome do Funcionário">
+        <input type="text" id="novo-login" placeholder="Login de Acesso">
+        <input type="password" id="nova-senha" placeholder="Senha">
+        <select id="novo-perfil">
+          <option value="vendedor">Vendedor (Só PDV/Caixa)</option>
+          <option value="admin">Administrador (Total)</option>
+        </select>
+        <button type="button" class="btn" onclick="cadastrarUsuario()">+ Cadastrar Usuário</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Ação</th></tr>
+        </thead>
+        <tbody id="lista-usuarios"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const hoje = new Date();
+      const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+      const iniStr = primeiroDia.toISOString().split('T')[0];
+      const fimStr = hoje.toISOString().split('T')[0];
+
+      document.getElementById("data-inicio").value = iniStr;
+      document.getElementById("data-fim").value = fimStr;
+      document.getElementById("pv-data-inicio").value = iniStr;
+      document.getElementById("pv-data-fim").value = fimStr;
+
+      carregarRelatorioVendas();
+      carregarProdutosVendidos();
+      carregarProdutosFalta();
+      carregarBalanco();
+    });
+
+    function trocarAba(aba) {
+      const abas = ["vendas", "prod-vendidos", "falta", "balanco"];
+      abas.forEach(item => {
+        document.getElementById(`secao-${item}`).style.display = item === aba ? "block" : "none";
+        document.getElementById(`btn-tab-${item}`).classList.toggle("active", item === aba);
+      });
+
+      if (aba === "vendas") carregarRelatorioVendas();
+      if (aba === "prod-vendidos") carregarProdutosVendidos();
+      if (aba === "falta") carregarProdutosFalta();
+      if (aba === "balanco") carregarBalanco();
+    }
+
+    async function carregarRelatorioVendas() {
+      const ini = document.getElementById("data-inicio").value;
+      const fim = document.getElementById("data-fim").value;
+
+      const res = await fetch(`/api/relatorios/resumo?data_inicio=${ini}&data_fim=${fim}`);
+      const dados = await res.json();
+
+      document.getElementById("kpi-qtd").innerText = dados.resumo.qtd_vendas;
+      document.getElementById("kpi-faturamento").innerText = formatBRL(dados.resumo.faturamento);
+      document.getElementById("kpi-descontos").innerText = formatBRL(dados.resumo.total_descontos);
+      document.getElementById("kpi-lucro").innerText = formatBRL(dados.resumo.lucro_estimado);
+
+      document.getElementById("resumo-qtd-vendas").innerText = dados.resumo.qtd_vendas;
+      document.getElementById("resumo-subtotal-geral").innerText = formatBRL(dados.resumo.subtotal_geral);
+      document.getElementById("resumo-descontos-geral").innerText = formatBRL(dados.resumo.total_descontos);
+      document.getElementById("resumo-total-geral").innerText = formatBRL(dados.resumo.faturamento);
+
+      const listaPgto = document.getElementById("lista-totais-pagamento");
+      let totalCartao = 0;
+      let htmlPgto = "";
+
+      if (!dados.por_pagamento || dados.por_pagamento.length === 0) {
+        htmlPgto = "<div class='linha-total'><span>Nenhuma venda registrada</span><span>R$ 0,00</span></div>";
+      } else {
+        dados.por_pagamento.forEach(p => {
+          const nomePgto = p.forma_pagamento || "Outros";
+          const lower = nomePgto.toLowerCase();
+          if (lower.includes("débito") || lower.includes("debito") || lower.includes("crédito") || lower.includes("credito")) {
+            totalCartao += Number(p.total || 0);
+          }
+          htmlPgto += `
+            <div class="linha-total">
+              <span>${nomePgto} (${p.qtd}x):</span>
+              <strong>${formatBRL(p.total)}</strong>
+            </div>
+          `;
+        });
+
+        if (totalCartao > 0) {
+          htmlPgto += `
+            <div class="linha-total" style="background: #eef2f5; padding: 5px 8px; border-radius: 4px; margin-top: 4px;">
+              <span><strong>Total Geral Cartões (Débito + Crédito):</strong></span>
+              <strong>${formatBRL(totalCartao)}</strong>
+            </div>
+          `;
+        }
+      }
+      listaPgto.innerHTML = htmlPgto;
+
+      const tbUlt = document.getElementById("tabela-ultimas-vendas");
+      const listaVendas = dados.ultimas_vendas || [];
+      tbUlt.innerHTML = listaVendas.length ? "" : "<tr><td colspan='8'>Nenhuma venda encontrada no período.</td></tr>";
+      const opcoesPgto = ["Dinheiro", "Pix", "Cartão de Débito", "Cartão de Crédito"];
+
+      listaVendas.forEach(u => {
+        const tipoVenda = u.eh_entrega
+          ? `<span class="badge-tipo tipo-entrega">🚚 Entrega</span>`
+          : `<span class="badge-tipo tipo-balcao">🏪 Balcão</span>`;
+
+        const selectHtml = `
+          <select class="no-print" style="padding: 4px 6px; font-size: 13px;" onchange="alterarPagamentoVenda(${u.id}, this.value)">
+            ${opcoesPgto.map(op => `<option value="${op}" ${u.forma_pagamento === op ? 'selected' : ''}>${op}</option>`).join("")}
+          </select>
+          <span class="print-only">${u.forma_pagamento}</span>
+        `;
+
+        tbUlt.innerHTML += `
+          <tr>
+            <td>#${u.id}</td>
+            <td>${u.data_formatada}</td>
+            <td>${tipoVenda}</td>
+            <td>${u.cliente_nome || 'Consumidor'}</td>
+            <td>${u.vendedor_nome || '-'}</td>
+            <td>${selectHtml}</td>
+            <td class="text-right"><strong>${formatBRL(u.total)}</strong></td>
+            <td class="text-center no-print">
+              <button type="button" class="btn btn-danger" onclick="excluirVenda(${u.id})">🗑️ Excluir</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      const tbVend = document.getElementById("tabela-vendedores");
+      const listaVend = dados.por_vendedor || [];
+      tbVend.innerHTML = listaVend.length ? "" : "<tr><td colspan='3'>Nenhuma venda no período.</td></tr>";
+      listaVend.forEach(v => {
+        tbVend.innerHTML += `
+          <tr>
+            <td>${v.vendedor_nome || 'Não informado'}</td>
+            <td class="text-center">${v.qtd}</td>
+            <td class="text-right"><strong>${formatBRL(v.total)}</strong></td>
+          </tr>
+        `;
+      });
+    }
+
+    async function alterarPagamentoVenda(vendaId, novaForma) {
+      const res = await fetch(`/api/vendas/${vendaId}/pagamento`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forma_pagamento: novaForma })
+      });
+      if (res.ok) carregarRelatorioVendas();
+      else alert("Erro ao alterar a forma de pagamento.");
+    }
+
+    async function excluirVenda(vendaId) {
+      if (!confirm(`Tem certeza que deseja EXCLUIR a venda #${vendaId}?\n\nOs produtos desta venda voltarão automaticamente para o estoque.`)) return;
+      const res = await fetch(`/api/vendas/${vendaId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        alert("✅ " + data.mensagem);
+        carregarRelatorioVendas();
+      } else {
+        alert("Erro: " + (data.detail || "Não foi possível excluir a venda."));
+      }
+    }
+
+    function imprimirRelatorioVendas() {
+      const ini = document.getElementById("data-inicio").value.split('-').reverse().join('/');
+      const fim = document.getElementById("data-fim").value.split('-').reverse().join('/');
+      const agora = new Date().toLocaleString('pt-BR');
+      document.getElementById("info-impressao-vendas").innerText = `Período: ${ini} até ${fim} | Emitido em: ${agora}`;
+      window.print();
+    }
+
+    async function carregarProdutosVendidos() {
+      const ini = document.getElementById("pv-data-inicio").value;
+      const fim = document.getElementById("pv-data-fim").value;
+      const busca = document.getElementById("pv-busca").value;
+
+      const res = await fetch(`/api/relatorios/produtos-vendidos?data_inicio=${ini}&data_fim=${fim}&busca=${encodeURIComponent(busca)}`);
+      const dados = await res.json();
+
+      document.getElementById("pv-qtd-itens").innerText = dados.total_produtos_distintos;
+      document.getElementById("pv-total-custo").innerText = formatBRL(dados.total_custo);
+      document.getElementById("pv-total-faturado").innerText = formatBRL(dados.total_faturado);
+      document.getElementById("pv-total-lucro").innerText = formatBRL(dados.lucro_total);
+
+      const tbody = document.getElementById("tabela-prod-vendidos");
+      tbody.innerHTML = dados.itens.length ? "" : "<tr><td colspan='7'>Nenhum produto vendido no período selecionado.</td></tr>";
+
+      dados.itens.forEach(p => {
+        const qtdFmt = p.unidade === "KG" ? Number(p.qtd_vendida).toFixed(3) : p.qtd_vendida;
+        const lucro = Number(p.total_faturado || 0) - Number(p.custo_total || 0);
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="mono">${p.codigo_barras || '-'}</td>
+            <td><strong>${p.nome}</strong></td>
+            <td class="text-center">${p.unidade}</td>
+            <td class="text-right"><strong>${qtdFmt}</strong></td>
+            <td class="text-right">${formatBRL(p.custo_total)}</td>
+            <td class="text-right"><strong>${formatBRL(p.total_faturado)}</strong></td>
+            <td class="text-right" style="color: #0277bd;">${formatBRL(lucro)}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function imprimirProdutosVendidos() {
+      const ini = document.getElementById("pv-data-inicio").value.split('-').reverse().join('/');
+      const fim = document.getElementById("pv-data-fim").value.split('-').reverse().join('/');
+      const agora = new Date().toLocaleString('pt-BR');
+      document.getElementById("info-impressao-prod-vendidos").innerText = `Período: ${ini} até ${fim} | Emitido em: ${agora}`;
+      window.print();
+    }
+    async function carregarProdutosFalta() {
+      const tipo = document.getElementById("falta-tipo").value;
+      const cat = document.getElementById("falta-categoria").value;
+
+      const res = await fetch(`/api/relatorios/produtos-falta?tipo=${encodeURIComponent(tipo)}&categoria=${encodeURIComponent(cat)}`);
+      const dados = await res.json();
+
+      document.getElementById("falta-total-itens").innerText = dados.total_itens;
+      document.getElementById("falta-qtd-zerados").innerText = dados.qtd_zerados;
+
+      const tbody = document.getElementById("tabela-produtos-falta");
+      tbody.innerHTML = dados.produtos.length ? "" : "<tr><td colspan='7'>Nenhum produto em falta encontrado! Estoque em dia.</td></tr>";
+
+      dados.produtos.forEach(p => {
+        const zerado = p.estoque_atual <= 0;
+        const badgeStatus = zerado
+          ? `<span class="badge-low">🔴 ZERADO</span>`
+          : `<span class="badge-warn">🟡 BAIXO</span>`;
+        const estFmt = p.unidade === "KG" ? Number(p.estoque_atual).toFixed(3) : p.estoque_atual;
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="mono">${p.codigo_barras || '-'}</td>
+            <td><strong>${p.nome}</strong></td>
+            <td class="text-center">${badgeStatus}</td>
+            <td class="text-right" style="color:#c62828; font-weight:bold;">${estFmt} ${p.unidade}</td>
+            <td class="text-right">${p.estoque_minimo} ${p.unidade}</td>
+            <td class="text-right">${formatBRL(p.preco_custo)}</td>
+            <td class="text-center">___________</td>
+          </tr>
+        `;
+      });
+    }
+
+    function imprimirProdutosFalta() {
+      const agora = new Date().toLocaleString('pt-BR');
+      const cat = document.getElementById("falta-categoria").value;
+      document.getElementById("info-impressao-falta").innerText = `Emitido em: ${agora} | Categoria: ${cat}`;
+      window.print();
+    }
+
+    async function carregarBalanco() {
+      const cat = document.getElementById("balanco-categoria").value;
+      const baixo = document.getElementById("balanco-baixo").checked;
+      const busca = document.getElementById("balanco-busca").value;
+
+      const url = `/api/relatorios/balanco?categoria=${encodeURIComponent(cat)}&apenas_baixo=${baixo}&busca=${encodeURIComponent(busca)}`;
+      const res = await fetch(url);
+      const dados = await res.json();
+
+      document.getElementById("bal-qtd-itens").innerText = dados.total_itens;
+      document.getElementById("bal-total-custo").innerText = formatBRL(dados.valor_total_custo);
+      document.getElementById("bal-total-venda").innerText = formatBRL(dados.valor_total_venda);
+
+      const tbody = document.getElementById("tabela-balanco");
+      tbody.innerHTML = dados.produtos.length ? "" : "<tr><td colspan='8'>Nenhum produto encontrado para os filtros aplicados.</td></tr>";
+
+      dados.produtos.forEach(p => {
+        const ehBaixo = p.estoque_atual <= p.estoque_minimo;
+        const estoqueFormatado = p.unidade === 'KG' ? Number(p.estoque_atual).toFixed(3) : p.estoque_atual;
+        const precoCusto = Number(p.preco_custo || 0);
+        const totalCustoItem = Math.max(0, Number(p.estoque_atual || 0)) * precoCusto;
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="mono">${p.codigo_barras || '-'}</td>
+            <td><strong>${p.nome}</strong></td>
+            <td class="text-center">${p.unidade}</td>
+            <td class="text-right">
+              <span class="${ehBaixo ? 'badge-low' : ''}">${estoqueFormatado}</span>
+            </td>
+            <td class="text-right">${formatBRL(precoCusto)}</td>
+            <td class="text-right"><strong>${formatBRL(totalCustoItem)}</strong></td>
+            <td class="text-center">____________</td>
+            <td class="text-center">_________</td>
+          </tr>
+        `;
+      });
+    }
+
+    function imprimirBalanco() {
+      const agora = new Date().toLocaleString('pt-BR');
+      const cat = document.getElementById("balanco-categoria").value;
+      document.getElementById("info-impressao-balanco").innerText = `Emitido em: ${agora} | Categoria: ${cat}`;
+      window.print();
+    }
+
+    async function abrirModalUsuarios() {
+      document.getElementById("modal-usuarios").style.display = "flex";
+      carregarUsuarios();
+    }
+
+    function fecharModalUsuarios() {
+      document.getElementById("modal-usuarios").style.display = "none";
+    }
+
+    async function carregarUsuarios() {
+      const res = await fetch("/api/usuarios");
+      const users = await res.json();
+      const tbody = document.getElementById("lista-usuarios");
+      tbody.innerHTML = "";
+      users.forEach(u => {
+        const btnExcluir = u.id !== 1 
+          ? `<button type="button" class="btn btn-danger" onclick="excluirUsuario(${u.id})">Excluir</button>` 
+          : `<small style="color:#888;">Padrão</small>`;
+        tbody.innerHTML += `
+          <tr>
+            <td>${u.nome}</td>
+            <td>${u.login}</td>
+            <td>${u.perfil}</td>
+            <td>${btnExcluir}</td>
+          </tr>
+        `;
+      });
+    }
+
+    async function cadastrarUsuario() {
+      const payload = {
+        nome: document.getElementById("novo-nome").value.trim(),
+        login: document.getElementById("novo-login").value.trim(),
+        senha: document.getElementById("nova-senha").value.trim(),
+        perfil: document.getElementById("novo-perfil").value
+      };
+      if (!payload.nome || !payload.login || !payload.senha) {
+        alert("Preencha todos os campos do usuário.");
+        return;
+      }
+      const res = await fetch("/api/usuarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Erro ao cadastrar.");
+        return;
+      }
+      document.getElementById("novo-nome").value = "";
+      document.getElementById("novo-login").value = "";
+      document.getElementById("nova-senha").value = "";
+      carregarUsuarios();
+    }
+
+    async function excluirUsuario(id) {
+      if (!confirm("Deseja realmente remover este usuário?")) return;
+      const res = await fetch(`/api/usuarios/${id}`, { method: "DELETE" });
+      if (res.ok) carregarUsuarios();
+    }
+  </script>
+</body>
+</html>
